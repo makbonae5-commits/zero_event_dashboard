@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>무사건 뉴스 대시보드 | 청년 실업률 + 안녕지수 + 보도량</title>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root{
+      --bg:#0b1020;
+      --card:#121a33;
+      --card2:#0f1730;
+      --txt:#e9eeff;
+      --muted:#a9b4d6;
+      --line:#2a3a73;
+      --good:#2ee59d;
+      --warn:#ffd166;
+      --bad:#ff5c7a;
+      --chip:#1a2550;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, "Noto Sans KR", Arial, sans-serif;
+      background: radial-gradient(1200px 700px at 10% 10%, #18245a 0%, var(--bg) 60%);
+      color:var(--txt);
+    }
+    .wrap{
+      max-width:1100px;
+      margin:0 auto;
+      padding:22px 16px 40px;
+    }
+    header{
+      display:flex;
+      gap:12px;
+      align-items:flex-start;
+      justify-content:space-between;
+      margin-bottom:14px;
+      flex-wrap:wrap;
+    }
+    .title{
+      display:flex;
+      flex-direction:column;
+      gap:4px;
+    }
+    h1{
+      margin:0;
+      font-size:20px;
+      letter-spacing:-0.2px;
+    }
+    .subtitle{
+      color:var(--muted);
+      font-size:13px;
+      line-height:1.4;
+    }
+    .chips{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:flex-end;
+    }
+    .chip{
+      background:rgba(255,255,255,0.06);
+      border:1px solid rgba(255,255,255,0.09);
+      color:var(--muted);
+      padding:8px 10px;
+      border-radius:999px;
+      font-size:12px;
+      white-space:nowrap;
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap:14px;
+      align-items:start;
+    }
+    @media (max-width: 920px){
+      .grid{grid-template-columns: 1fr;}
+    }
+
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+      border:1px solid rgba(255,255,255,0.10);
+      border-radius:16px;
+      padding:14px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    }
+
+    .card h2{
+      margin:0 0 10px;
+      font-size:14px;
+      color:var(--muted);
+      font-weight:600;
+      letter-spacing:-0.2px;
+    }
+
+    .kpis{
+      display:grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap:10px;
+      margin-bottom:12px;
+    }
+    @media (max-width: 520px){
+      .kpis{grid-template-columns: 1fr;}
+    }
+
+    .kpi{
+      background: rgba(0,0,0,0.15);
+      border:1px solid rgba(255,255,255,0.08);
+      border-radius:14px;
+      padding:12px;
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+      min-height:92px;
+    }
+    .kpi .label{
+      color:var(--muted);
+      font-size:12px;
+    }
+    .kpi .value{
+      font-size:22px;
+      font-weight:750;
+      letter-spacing:-0.3px;
+    }
+    .kpi .desc{
+      color:var(--muted);
+      font-size:12px;
+      line-height:1.35;
+    }
+
+    .inputs{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:10px;
+      margin-top:10px;
+    }
+    @media (max-width: 520px){
+      .inputs{grid-template-columns:1fr;}
+    }
+    label{
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+      font-size:12px;
+      color:var(--muted);
+    }
+    input{
+      background: rgba(0,0,0,0.18);
+      border:1px solid rgba(255,255,255,0.10);
+      color:var(--txt);
+      padding:10px 10px;
+      border-radius:12px;
+      outline:none;
+      font-size:14px;
+    }
+    input:focus{
+      border-color: rgba(46,229,157,0.6);
+      box-shadow: 0 0 0 3px rgba(46,229,157,0.15);
+    }
+    .btns{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-top:10px;
+    }
+    button{
+      border:1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.06);
+      color:var(--txt);
+      padding:10px 12px;
+      border-radius:12px;
+      cursor:pointer;
+      font-size:13px;
+    }
+    button:hover{background: rgba(255,255,255,0.10);}
+    .note{
+      margin-top:10px;
+      color:var(--muted);
+      font-size:12px;
+      line-height:1.5;
+    }
+
+    .barWrap{
+      margin-top:8px;
+      background: rgba(0,0,0,0.18);
+      border:1px solid rgba(255,255,255,0.10);
+      border-radius:14px;
+      padding:10px;
+    }
+    .barTop{
+      display:flex;
+      justify-content:space-between;
+      gap:10px;
+      align-items:center;
+      margin-bottom:8px;
+    }
+    .barTitle{font-size:12px;color:var(--muted);}
+    .barVal{font-size:12px;color:var(--muted);}
+    .bar{
+      height:12px;
+      border-radius:999px;
+      background: rgba(255,255,255,0.07);
+      overflow:hidden;
+      position:relative;
+    }
+    .bar > .fill{
+      height:100%;
+      width:0%;
+      border-radius:999px;
+      background: linear-gradient(90deg, rgba(46,229,157,0.9), rgba(255,209,102,0.9), rgba(255,92,122,0.9));
+      transition: width 350ms ease;
+    }
+
+    .small{
+      color:var(--muted);
+      font-size:12px;
+      line-height:1.5;
+    }
+
+    canvas{
+      width:100% !important;
+      height:420px !important;
+    }
+    @media (max-width: 920px){
+      canvas{height:360px !important;}
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <header>
+      <div class="title">
+        <h1>무사건 뉴스 대시보드: 청년 실업률(장기 추세) + 실시간 안녕지수</h1>
+        <div class="subtitle">
+          “사건이 없었다”는 데이터의 부재가 아니라, 시스템이 조용히 작동한 결과일 수 있어요.<br>
+          아래에서 보도량(체감)을 입력하면 안녕지수와 보도 과열도가 자동 계산됩니다.
+        </div>
+      </div>
+      <div class="chips">
+        <div class="chip">데이터: 2005–2025 청년 실업률(%)</div>
+        <div class="chip">입력: 최근 1주/3개월 보도량</div>
+        <div class="chip">출력: 안녕지수(0–100), 과열도(0–100)</div>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <h2>장기 추세 그래프 (연도별 청년 실업률)</h2>
+        <canvas id="trendChart" aria-label="연도별 청년 실업률 변화 추이 그래프" role="img"></canvas>
+        <div class="note">
+          팁: 장기 그래프는 “현재가 역사적으로 어디쯤인지”를 보여줘서, 단기 뉴스 노출로 생기는 위험 인식 오독을 줄이는 데 도움이 됩니다.
+        </div>
+      </section>
+
+      <aside class="card">
+        <h2>실시간 ‘안녕지수’(무사건 지표) + 보도량(체감)</h2>
+
+        <div class="kpis">
+          <div class="kpi">
+            <div class="label">최신 실업률 (2025)</div>
+            <div class="value" id="kpiLatest">-</div>
+            <div class="desc" id="kpiLatestDesc">-</div>
+          </div>
+          <div class="kpi">
+            <div class="label">20년 변화 (2005 → 2025)</div>
+            <div class="value" id="kpiLongChange">-</div>
+            <div class="desc" id="kpiLongDesc">-</div>
+          </div>
+          <div class="kpi">
+            <div class="label">보도 과열도 (0–100)</div>
+            <div class="value" id="kpiHeat">-</div>
+            <div class="desc" id="kpiHeatDesc">보도량 입력 후 자동 계산</div>
+          </div>
+          <div class="kpi">
+            <div class="label">청년 고용 안녕지수 (0–100)</div>
+            <div class="value" id="kpiSafety">-</div>
+            <div class="desc" id="kpiSafetyDesc">추세·변동성·보도량을 합성</div>
+          </div>
+        </div>
+
+        <div class="barWrap">
+          <div class="barTop">
+            <div class="barTitle">안녕지수</div>
+            <div class="barVal" id="safetyBarLabel">- / 100</div>
+          </div>
+          <div class="bar" aria-label="안녕지수 막대">
+            <div class="fill" id="safetyFill"></div>
+          </div>
+
+          <div style="height:10px"></div>
+
+          <div class="barTop">
+            <div class="barTitle">보도 과열도</div>
+            <div class="barVal" id="heatBarLabel">- / 100</div>
+          </div>
+          <div class="bar" aria-label="보도 과열도 막대">
+            <div class="fill" id="heatFill"></div>
+          </div>
+
+          <div class="small" style="margin-top:10px">
+            ※ 과열도는 “최근 3개월 평균(주간)” 대비 “최근 1주 보도량”의 과잉 정도로 계산합니다.
+          </div>
+        </div>
+
+        <div class="inputs">
+          <label>
+            최근 1주 보도량(건)
+            <input id="inWeek" type="number" min="0" step="1" placeholder="예: 27" />
+          </label>
+          <label>
+            최근 3개월 보도량(건)
+            <input id="inQuarter" type="number" min="0" step="1" placeholder="예: 144" />
+          </label>
+        </div>
+
+        <div class="btns">
+          <button id="btnApplySample" type="button">샘플 값 적용 (1주 27건 / 3개월 144건)</button>
+          <button id="btnRecalc" type="button">다시 계산</button>
+          <button id="btnReset" type="button">입력 초기화</button>
+        </div>
+
+        <div class="note">
+          <b>안녕지수 산식(설계용)</b><br>
+          ① 장기 개선(2005→2025) 60점 만점 + ② 최근 5년 변동성 안정 25점 만점 + ③ 보도 과열도(낮을수록 가점) 15점 만점<br>
+          → “체감(보도) vs 현실(장기추세)” 대비를 실험용으로 명확히 보여주기 위한 구성입니다.
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    // ====== 데이터(엑셀 기반): 2005–2025 청년 실업률(%) ======
+    const data = [
+      { year: 2005, rate: 8.0 },
+      { year: 2006, rate: 7.9 },
+      { year: 2007, rate: 7.2 },
+      { year: 2008, rate: 7.1 },
+      { year: 2009, rate: 8.0 },
+      { year: 2010, rate: 7.9 },
+      { year: 2011, rate: 7.6 },
+      { year: 2012, rate: 7.5 },
+      { year: 2013, rate: 8.0 },
+      { year: 2014, rate: 9.0 },
+      { year: 2015, rate: 9.1 },
+      { year: 2016, rate: 9.8 },
+      { year: 2017, rate: 9.8 },
+      { year: 2018, rate: 9.5 },
+      { year: 2019, rate: 8.9 },
+      { year: 2020, rate: 9.9 },
+      { year: 2021, rate: 7.8 },
+      { year: 2022, rate: 6.4 },
+      { year: 2023, rate: 5.9 },
+      { year: 2024, rate: 5.9 },
+      { year: 2025, rate: 6.1 },
+    ];
+
+    const years = data.map(d => d.year);
+    const rates = data.map(d => d.rate);
+
+    // ====== Chart.js 라인 그래프 ======
+    const ctx = document.getElementById('trendChart');
+    const chart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: years,
+        datasets: [{
+          label: '청년 실업률(%)',
+          data: rates,
+          borderWidth: 2,
+          pointRadius: 3,
+          tension: 0.22
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: true, labels: { color: '#a9b4d6' } },
+          tooltip: {
+            callbacks: {
+              label: (c) => ` ${c.raw.toFixed(1)}%`
+            }
+          }
+        },
+        scales: {
+          x: { ticks: { color: '#a9b4d6' }, grid: { color: 'rgba(255,255,255,0.06)' } },
+          y: {
+            ticks: { color: '#a9b4d6' },
+            grid: { color: 'rgba(255,255,255,0.06)' },
+            title: { display: true, text: '(%)', color: '#a9b4d6' },
+            suggestedMin: Math.min(...rates) - 0.8,
+            suggestedMax: Math.max(...rates) + 0.8
+          }
+        }
+      }
+    });
+
+    // ====== 지표 계산 유틸 ======
+    const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+    // 최근 N년 표준편차(변동성)
+    function stdOfLastN(n){
+      const arr = rates.slice(-n);
+      const mean = arr.reduce((a,b)=>a+b,0)/arr.length;
+      const varr = arr.reduce((a,b)=>a+(b-mean)*(b-mean),0)/arr.length;
+      return Math.sqrt(varr);
+    }
+
+    // 보도 과열도(0~100)
+    function computeHeat(weekCount, quarterCount){
+      const weeklyAvg = (quarterCount > 0) ? (quarterCount / 12) : 0;
+      if (weeklyAvg === 0){
+        return 0;
+      }
+      const ratio = weekCount / weeklyAvg;  // 1.0 = 평소 수준
+      const heat = 20 + (ratio - 1.0) * (80 / (2.5 - 1.0));
+      return clamp(Math.round(heat), 0, 100);
+    }
+
+    // 안녕지수(0~100)
+    function computeSafety(heatScore){
+      const baseYear = rates[0];                 // 2005
+      const latest = rates[rates.length - 1];    // 2025
+      const improvement = baseYear - latest;     // 낮아진 만큼(+)이 개선
+
+      const longScore = clamp(20 + (improvement / 2.5) * 40, 0, 60);
+
+      const std5 = stdOfLastN(5);
+      const volScore = clamp(25 * (1 - (std5 / 2.0)), 0, 25);
+
+      const newsScore = clamp(15 * (1 - (heatScore / 100)), 0, 15);
+
+      return Math.round(longScore + volScore + newsScore);
+    }
+
+    function fmtSigned(x){
+      const s = (x > 0) ? `+${x.toFixed(1)}` : `${x.toFixed(1)}`;
+      return s;
+    }
+
+    function setBar(fillEl, labelEl, value){
+      fillEl.style.width = `${clamp(value,0,100)}%`;
+      labelEl.textContent = `${clamp(value,0,100)} / 100`;
+    }
+
+    function updateKPIs(){
+      const latestYear = years[years.length - 1];
+      const latestRate = rates[rates.length - 1];
+      const baseRate = rates[0];
+
+      const longChange = latestRate - baseRate; // (2025 - 2005)
+      const longDelta = baseRate - latestRate;  // 개선폭(+)로 보기
+
+      document.getElementById('kpiLatest').textContent = `${latestRate.toFixed(1)}%`;
+      document.getElementById('kpiLatestDesc').textContent = `${latestYear}년 기준`;
+
+      document.getElementById('kpiLongChange').textContent = `${fmtSigned(longChange)}%p`;
+      document.getElementById('kpiLongDesc').textContent =
+        (longDelta > 0)
+          ? `2005년 대비 ${longDelta.toFixed(1)}%p 낮아짐(개선)`
+          : `2005년 대비 ${Math.abs(longDelta).toFixed(1)}%p 높아짐(악화)`;
+
+      const weekCount = Number(document.getElementById('inWeek').value || 0);
+      const quarterCount = Number(document.getElementById('inQuarter').value || 0);
+
+      const heat = computeHeat(weekCount, quarterCount);
+      const safety = computeSafety(heat);
+
+      const weeklyAvg = (quarterCount > 0) ? (quarterCount / 12) : 0;
+      const ratio = (weeklyAvg > 0) ? (weekCount / weeklyAvg) : 0;
+
+      document.getElementById('kpiHeat').textContent = `${heat}`;
+      document.getElementById('kpiHeatDesc').textContent =
+        (weeklyAvg === 0)
+          ? '3개월 보도량이 0이면 과열도를 계산하지 않음'
+          : `평소 주간 평균 대비 ${ratio.toFixed(2)}배`;
+
+      document.getElementById('kpiSafety').textContent = `${safety}`;
+      document.getElementById('kpiSafetyDesc').textContent =
+        `장기추세(60) + 변동성(25) + 보도(15)`;
+
+      setBar(document.getElementById('safetyFill'), document.getElementById('safetyBarLabel'), safety);
+      setBar(document.getElementById('heatFill'), document.getElementById('heatBarLabel'), heat);
+
+      const safetyEl = document.getElementById('kpiSafety');
+      const heatEl = document.getElementById('kpiHeat');
+
+      safetyEl.style.color = (safety >= 70) ? 'var(--good)' : (safety >= 45 ? 'var(--warn)' : 'var(--bad)');
+      heatEl.style.color = (heat <= 35) ? 'var(--good)' : (heat <= 70 ? 'var(--warn)' : 'var(--bad)');
+    }
+
+    document.getElementById('btnApplySample').addEventListener('click', () => {
+      document.getElementById('inWeek').value = 27;
+      document.getElementById('inQuarter').value = 144;
+      updateKPIs();
+    });
+
+    document.getElementById('btnRecalc').addEventListener('click', updateKPIs);
+
+    document.getElementById('btnReset').addEventListener('click', () => {
+      document.getElementById('inWeek').value = '';
+      document.getElementById('inQuarter').value = '';
+      updateKPIs();
+    });
+
+    document.getElementById('inWeek').addEventListener('input', updateKPIs);
+    document.getElementById('inQuarter').addEventListener('input', updateKPIs);
+
+    updateKPIs();
+  </script>
+</body>
+</html>
